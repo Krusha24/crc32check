@@ -1,0 +1,17 @@
+# Editor/IDE
+.idea/
+.vscode/
+
+# Secrets
+.env
+
+# Binaries for programs and plugins
+*.exe
+*.exe~
+*.dll
+*.so
+*.dylib
+*.test
+
+# Db
+*.db
