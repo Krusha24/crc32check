@@ -60,3 +60,21 @@ func TestCheckSumHash(t *testing.T) {
 		})
 	}
 }
+
+func TestUpdateSplit(t *testing.T) {
+
+	data := []byte("123456789")
+
+	for k := range len(data) + 1 {
+		acc := initValue
+		acc = update(acc, data[:k])
+		acc = update(acc, data[k:])
+		acc = acc ^ initValue
+
+		sum := crc32.ChecksumIEEE(data)
+		if acc != sum {
+			t.Errorf("Проверка суммы по отрезкам работает неккоректно, ожидали: %08X, получили: %08X, k = %v", sum, acc, k)
+		}
+	}
+
+}
