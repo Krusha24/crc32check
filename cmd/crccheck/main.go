@@ -9,6 +9,8 @@ import (
 	"strings"
 )
 
+const bufferSize = 64 * 1024
+
 func parsePath(s string) string {
 	return strings.TrimSpace(strings.Trim(strings.TrimSpace(s), "\""))
 }
@@ -37,13 +39,17 @@ func main() {
 		os.Exit(1)
 	}
 
-	file, err := os.ReadFile(path)
+	f, err := os.Open(path)
 	if err != nil {
-		fmt.Printf("Непредвиденная ошибка: %v\n", err)
+		fmt.Printf("Непредвиденная ошибка в открытии файла: %v\n", err)
 		os.Exit(1)
 	}
-
-	fileSum := crc.Checksum(file)
+	fileSum, err := crc.ChecksumReader(f, bufferSize)
+	if err != nil {
+		fmt.Printf("Непредвиденная ошибка в рассчете суммы: %v\n", err)
+		os.Exit(1)
+	}
+	f.Close()
 
 	fmt.Printf("Сумма файла: %08X\n", fileSum)
 	fmt.Printf("Введенная сумма: %08X\n", parsedSum)
