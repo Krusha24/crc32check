@@ -2,9 +2,13 @@ package crc
 
 import (
 	"errors"
+	"io"
 	"strconv"
+	"strings"
 	"unicode/utf8"
 )
+
+const bufferSize = 64 * 1024
 
 var (
 	ErrInvalidLength = errors.New("invalid length")
@@ -21,4 +25,22 @@ func ParseExpected(s string) (uint32, error) {
 	}
 
 	return uint32(parsedS), nil
+}
+
+func Verify(r io.Reader, expected string) (uint32, bool, error) {
+	expectedSum, err := ParseExpected(strings.TrimSpace(expected))
+	if err != nil {
+		return 0, false, err
+	}
+
+	fileSum, err := ChecksumReader(r, bufferSize)
+	if err != nil {
+		return 0, false, err
+	}
+
+	if expectedSum == fileSum {
+		return fileSum, true, nil
+	}
+
+	return fileSum, false, nil
 }
