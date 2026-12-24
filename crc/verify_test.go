@@ -2,6 +2,8 @@ package crc
 
 import (
 	"errors"
+	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 )
@@ -142,5 +144,51 @@ func TestVerify(t *testing.T) {
 				t.Errorf("Ошибка в порядке функции. В reader ожидалось %v, а получили: %v", tc.wantUnread, r.Len())
 			}
 		})
+	}
+}
+
+func verifyFile(t *testing.T, data []byte, path string, want string) (uint32, bool) {
+	t.Helper()
+	err := os.WriteFile(path, data, 0644)
+	if err != nil {
+		t.Fatalf("Не удалось создать тестовый файл: %v", err)
+	}
+
+	f, err := os.Open(path)
+	if err != nil {
+		t.Fatalf("Не удалось открыть тестовый файл: %v", err)
+	}
+
+	fileSum, isValid, err := Verify(f, want)
+	f.Close()
+	if err != nil {
+		t.Fatalf("Непредвиденная ошибка при проверки контрольных сумм: %v", err)
+	}
+
+	return fileSum, isValid
+}
+
+func TestScenario(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "scenario-test.txt")
+
+	want := "CBF43926"
+	fileSum, isValid := verifyFile(t, []byte("123456789"), path, want)
+	if !isValid {
+		t.Fatalf("Контрольные суммы не совпадают, ожидали - %v, а получили - %08X", want, fileSum)
+	}
+
+	fileSum, isValid = verifyFile(t, []byte("123456788"), path, want)
+	if isValid {
+		t.Fatalf("Контрольные суммы совпадают, хотя не должны. Ожидали - %v, а получили - %08X", want, fileSum)
+	}
+
+	want = "CBF43928"
+	fileSum, isValid = verifyFile(t, []byte("123456789"), path, want)
+	if isValid {
+		t.Fatalf("Контрольные суммы совпадают, хотя не должны. Ожидали - %v, а получили - %08X", want, fileSum)
+	}
+
+	if fileSum != 0xCBF43926 {
+		t.Fatalf("Значения контрольных сумм не совпадают, хотя должны. Ожидали - %08X, а получили - %08X", 0xCBF43926, fileSum)
 	}
 }
